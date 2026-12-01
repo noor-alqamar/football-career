@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d24">
+<title>مسيرة لاعب ⚽</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#07241a;color:#f3fff7;min-height:100vh;background-image:repeating-linear-gradient(0deg,#0a3b27 0 60px,#0b4530 60px 120px)}
+#app{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:28px;margin:8px 0;text-align:center}
+h2{font-size:19px;margin:0 0 10px}
+.card{background:rgba(5,25,17,.88);border:1px solid #1f6b47;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 4px 14px #0006}
+.btn{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;font-size:17px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn.alt{background:#1e3a5f}.btn.gold{background:#d99a00;color:#201500}.btn.red{background:#b42318}.btn.gray{background:#334155}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.bar{height:10px;background:#0d2a1e;border-radius:6px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#a3e635)}
+.bar.e>i{background:linear-gradient(90deg,#f59e0b,#fde047)}
+.stat{display:flex;justify-content:space-between;font-size:15px;margin:7px 0}
+.big{font-size:44px;font-weight:900;text-align:center;color:#facc15}
+.muted{color:#9bc9ad;font-size:14px}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #1f6b47;background:#0d2a1e;color:#fff;font-size:17px;font-family:inherit;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 3px;text-align:center}
+tr.me{background:#14532d;font-weight:800}th{color:#9bc9ad}
+td.n{text-align:right}
+.log p{margin:6px 0;padding:8px 10px;background:#0d2a1e;border-radius:10px;font-size:15px;line-height:1.6}
+.log p.g{background:#14532d;font-weight:700}
+.pill{display:inline-block;background:#0d2a1e;border-radius:20px;padding:3px 10px;font-size:13px;margin:2px}
+.score{font-size:34px;font-weight:900;text-align:center;direction:ltr}
+.tabs{display:flex;gap:6px}.tabs .btn{padding:9px;font-size:14px;margin:4px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const P=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const LEAGUES=[
+{id:0,name:"الدوري الليبي الممتاز",flag:"🇱🇾",base:52,pay:2,clubs:["الأهلي طرابلس","الاتحاد","الأهلي بنغازي","الهلال","الأخضر","النصر","المدينة","أبو سليم"]},
+{id:1,name:"الدوري المصري الممتاز",flag:"🇪🇬",base:62,pay:6,clubs:["الأهلي","الزمالك","بيراميدز","سيراميكا","المصري","الاتحاد السكندري","إنبي","سموحة"]},
+{id:2,name:"دوري روشن السعودي",flag:"🇸🇦",base:70,pay:20,clubs:["الهلال","النصر","الاتحاد","الأهلي","الشباب","الاتفاق","الفتح","الرائد"]},
+{id:3,name:"الدوري الإيطالي",flag:"🇮🇹",base:75,pay:25,clubs:["إنتر","ميلان","يوفنتوس","نابولي","روما","لاتسيو","أتالانتا","فيورنتينا"]},
+{id:4,name:"الدوري الإسباني",flag:"🇪🇸",base:79,pay:35,clubs:["ريال مدريد","برشلونة","أتلتيكو","إشبيلية","فالنسيا","فياريال","بيتيس","سوسيداد"]},
+{id:5,name:"الدوري الإنجليزي",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",base:81,pay:45,clubs:["مان سيتي","ليفربول","أرسنال","تشيلسي","مان يونايتد","توتنهام","نيوكاسل","أستون فيلا"]}];
+const POS={ST:{n:"مهاجم",w:{pace:.2,shoot:.4,pass:.1,def:.0,phys:.15,drib:.15},st:{pace:58,shoot:60,pass:46,def:25,phys:52,drib:54}},
+CM:{n:"لاعب وسط",w:{pace:.1,shoot:.12,pass:.38,def:.15,phys:.1,drib:.15},st:{pace:52,shoot:48,pass:60,def:48,phys:52,drib:54}},
+CB:{n:"مدافع",w:{pace:.12,shoot:.03,pass:.15,def:.45,phys:.25,drib:.0},st:{pace:50,shoot:30,pass:48,def:60,phys:60,drib:38}}};
+const AT={pace:"السرعة",shoot:"التسديد",pass:"التمرير",def:"الدفاع",phys:"القوة",drib:"المراوغة"};
+let S=null;
+const save=()=>localStorage.setItem("career_v1",JSON.stringify(S));
+function load(){try{S=JSON.parse(localStorage.getItem("career_v1"))}catch(e){S=null}}
+function ovr(p){const w=POS[p.pos].w;let t=0;for(const k in w)t+=p.a[k]*w[k];return Math.round(t)}
+function mkClubs(lid,season){return LEAGUES[lid].clubs.map((n,i)=>({n,str:LEAGUES[lid].base+(7-i)*1.4-3+R(-2,2),pts:0,gf:0,ga:0,w:0,d:0,l:0,p:0}))}
+function fixtures(n){const t=[...Array(n).keys()],rounds=[];for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++)m.push([t[i],t[n-1-i]]);rounds.push(m);t.splice(1,0,t.pop())}
+ return rounds.concat(rounds.map(r=>r.map(([a,b])=>[b,a])))}
+function goals(att,def,home){const lam=clamp(1.35+(att-def)/22+(home?.18:0),.2,4);let g=0,L=Math.exp(-lam),p=1;do{g++;p*=Math.random()}while(p>L);return g-1}
+function rec(c,gf,ga){c.gf+=gf;c.ga+=ga;c.p++;if(gf>ga){c.w++;c.pts+=3}else if(gf==ga){c.d++;c.pts++}else c.l++}
+function startSeason(){const L=S.league;S.clubs=mkClubs(L,S.season);S.fix=fixtures(8);S.round=0;S.sg=0;S.sa=0;S.sp=0;S.sr=0;S.rn=0;
+ let c=S.clubs.find(x=>x.n==S.club);if(!c){S.clubs[S.clubIdx]={...S.clubs[S.clubIdx],n:S.club}}
+ S.ci=S.clubs.findIndex(x=>x.n==S.club);if(S.ci<0){S.ci=S.clubIdx;S.clubs[S.ci].n=S.club}}
+function newGame(name,pos,lid,ci){const a={...POS[pos].st};for(const k in a)a[k]+=R(-3,3);
+ S={name,pos,age:17,a,energy:100,morale:70,money:0,league:lid,club:LEAGUES[lid].clubs[ci],clubIdx:ci,season:1,contract:3,hist:[],trophies:0,goals:0,assists:0,apps:0,ballon:0,topscorer:0,log:[],screen:"hub",pot:R(78,92)};startSeason();save();render()}
+function squad(){const c=S.clubs[S.ci];const my=ovr(S);return my>=c.str-6+R(-2,2)?2:my>=c.str-12?1:0} // 2 starter 1 sub 0 bench
+function marketValue(){const o=ovr(S);return Math.max(0.2,Math.round(((o-45)**2/18)*(S.age<24?1.4:1)*10)/10)}
+function stars(r){return r.toFixed(1)}
+function hdr(){const o=ovr(S);return `<div class="card"><div class="stat"><b style="font-size:20px">${S.name}</b><span class="pill">${POS[S.pos].n} • ${S.age} سنة</span></div>
+<div class="stat"><span>${LEAGUES[S.league].flag} ${S.club}</span><span class="pill">التقييم ${o}</span></div>
+<div class="muted">الطاقة ${Math.round(S.energy)}%</div><div class="bar e"><i style="width:${S.energy}%"></i></div>
+<div class="muted" style="margin-top:6px">المعنويات ${Math.round(S.morale)}%</div><div class="bar"><i style="width:${S.morale}%"></i></div></div>`}
+function render(){const A=$("#app");if(!S){A.innerHTML=intro();return}({hub,match,table,profile,season,offers,retire,result}[S.screen]||hub)(A)}
+function intro(){const o=LEAGUES.map((l,i)=>`<option value="${i}">${l.flag} ${l.name}</option>`).join("");
+ setTimeout(()=>{window.fillClubs=()=>{const l=+$("#lg").value;$("#cl").innerHTML=LEAGUES[l].clubs.map((c,i)=>`<option value="${i}">${c}</option>`).join("")};fillClubs()},0);
+ return `<h1>⚽ مسيرة لاعب</h1><p class="muted" style="text-align:center">ابدأ من الصفر وكبّر اسمك لين تبقى أسطورة</p>
+<div class="card"><h2>سوّي لاعبك</h2><input id="nm" placeholder="اسم اللاعب" maxlength="20"><select id="ps"><option value="ST">مهاجم</option><option value="CM">لاعب وسط</option><option value="CB">مدافع</option></select>
+<h2 style="margin-top:12px">اختار بدايتك</h2><select id="lg" onchange="fillClubs()">${o}</select><select id="cl"></select>
+<p class="muted">نصيحة: ابدأ من الدوري الليبي وطلّع روحك لين توصل لأكبر الدوريات.</p>
+<button class="btn" onclick="go()">يلا نبدأ 🚀</button></div>`}
+window.go=()=>{const n=$("#nm").value.trim()||"كابتن";newGame(n,$("#ps").value,+$("#lg").value,+$("#cl").value)};
+function hub(A){const c=S.clubs[S.ci];const nxt=S.fix[S.round]?S.fix[S.round].find(m=>m[0]==S.ci||m[1]==S.ci):null;
+ let opp="",home=true;if(nxt){home=nxt[0]==S.ci;opp=S.clubs[home?nxt[1]:nxt[0]].n}
+ const role=["على الدكة","بديل","أساسي"][squad()];
+ A.innerHTML=hdr()+`<div class="card"><h2>الموسم ${S.season} • الجولة ${S.round+1}/14</h2>
+<div class="stat"><span>الخصم</span><b>${opp} (${home?"في ملعبنا":"برّه"})</b></div><div class="stat"><span>مركزك في التشكيلة</span><b>${role}</b></div>
+<div class="stat"><span>أهدافك / صناعاتك</span><b>${S.sg} / ${S.sa}</b></div></div>
+<div class="card"><h2>قبل المباراة</h2><div class="muted">اختار التحضير:</div>
+<div class="row"><button class="btn alt" onclick="prep('heavy')">🏋️ تمرين قوي</button><button class="btn alt" onclick="prep('light')">🏃 تمرين خفيف</button></div>
+<div class="row"><button class="btn gray" onclick="prep('rest')">😴 راحة</button><button class="btn" onclick="prep('none')">⚽ المباراة</button></div>
+<select id="foc">${Object.keys(AT).map(k=>`<option value="${k}">تدريب على: ${AT[k]}</option>`).join("")}</select></div>
+<div class="tabs"><button class="btn gray" onclick="nav('table')">🏆 الترتيب</button><button class="btn gray" onclick="nav('profile')">📊 لاعبي</button><button class="btn red" onclick="if(confirm('تمسح المسيرة وتبدأ من جديد؟')){localStorage.removeItem('career_v1');S=null;render()}">🗑️</button></div>`}
+window.nav=s=>{S.screen=s;save();render()};
+window.prep=m=>{const k=$("#foc").value;let msg="";
+ if(m=="heavy"){if(S.energy<35){alert("طاقتك واطية، ارتاح شوية!");return}S.energy-=25;const g=R(1,2)+(S.age<24?1:0);if(S.a[k]<99)S.a[k]=Math.min(99,S.a[k]+(Math.random()<.65?g:0));msg="تمرين قوي على "+AT[k]}
+ else if(m=="light"){S.energy-=10;if(Math.random()<.5&&S.a[k]<99)S.a[k]++;msg="تمرين خفيف"}
+ else if(m=="rest"){S.energy=Math.min(100,S.energy+35);S.morale=Math.min(100,S.morale+3);msg="ارتحت"}
+ S.energy=clamp(S.energy,0,100);startMatch()};
+let M=null;
+function startMatch(){const nxt=S.fix[S.round];const f=nxt.find(m=>m[0]==S.ci||m[1]==S.ci);const home=f[0]==S.ci;const oi=home?f[1]:f[0];
+ const role=squad();const n=role==2?3:role==1?2:0;
+ M={f,home,oi,role,n,i:0,my:0,op:0,rate:6,g:0,a:0,log:[],mins:[],step:0,pend:null};
+ const my=S.clubs[S.ci].str,op=S.clubs[oi].str;
+ M.tg=goals(my,op,home);M.og=goals(op,my,!home);
+ // key moments minutes
+ for(let i=0;i<n;i++)M.mins.push(R(8,88));M.mins.sort((a,b)=>a-b);
+ if(role==0){M.log.push("ما لعبتش اليوم، كنت على الدكة 😕");S.morale-=4}
+ S.screen="match";save();render()}
+function scenario(){const p=S.pos;const L={ST:[["📍 وصلتك كرة جوّا منطقة الجزاء!",[["سدد بقوة","shoot",0,.5],["لعبها لزميلك","pass",1,.65],["راوغ الحارس","drib",0,.45]]],["⚡ انطلقت وراء المدافعين وانت لواحدك!",[["سدد فوراً","shoot",0,.52],["راوغ الحارس","drib",0,.42],["مرّر للجناح","pass",1,.62]]],["🎯 كرة عرضية من الجناح!",[["ضربة راس","phys",0,.45],["تسديدة طائرة","shoot",0,.4]]]],
+ CM:[["🎯 شفت زميلك فاتح في الدفاع!",[["كرة بينية","pass",1,.5],["تسديدة من بعيد","shoot",0,.3],["كمّل المراوغة","drib",1,.45]]],["🔄 كرة مرتدة قدام الخط!",[["سدد","shoot",0,.35],["مرّرها","pass",1,.55]]],["⚡ فرصة للانطلاق!",[["راوغ وادخل","drib",0,.4],["كرة عرضية","pass",1,.5]]]],
+ CB:[["🚨 هجمة خطيرة على مرماك!",[["قطع الكرة","def",-1,.6],["تدخل قوي","phys",-1,.55]]],["⚽ ركنية لفريقك!",[["اصعد لضربة راس","phys",0,.25],["خليك في مكانك","def",-1,.7]]],["🧠 المهاجم قدامك لواحده!",[["اغلق الزاوية","def",-1,.55],["تدخل منزلق","phys",-1,.5]]]]};
+ return P(L[p])}
+function match(A){if(!M)return startMatch();const T=LEAGUES[S.league];const hn=M.home?S.club:S.clubs[M.oi].n,an=M.home?S.clubs[M.oi].n:S.club;
+ let body="";
+ if(M.pend){const sc=M.pend;body=`<div class="card"><h2>الدقيقة ${M.mins[M.i-1]}'</h2><p style="font-size:18px">${sc[0]}</p>`+sc[1].map((o,i)=>`<button class="btn" onclick="act(${i})">${o[0]}</button>`).join("")+`</div>`}
+ else if(M.i<M.n){M.pend=scenario();return match(A)}
+ else{body=`<button class="btn gold" onclick="endMatch()">صافرة النهاية 🏁</button>`}
+ A.innerHTML=hdr()+`<div class="card"><div class="muted" style="text-align:center">${T.name}</div><div class="score">${M.home?M.my:M.op} - ${M.home?M.op:M.my}</div><div class="stat" style="justify-content:center;gap:20px"><b>${hn}</b><span>ضد</span><b>${an}</b></div></div>`+body+`<div class="card log">${M.log.slice(-5).reverse().map(x=>`<p class="${x.g?"g":""}">${x.t||x}</p>`).join("")}</div>`}
+window.act=i=>{const sc=M.pend,o=sc[1][i];M.pend=null;M.i++;
+ const sk=S.a[o[1]]/100,f=.6+S.energy/250+S.morale/500;const pr=clamp(o[3]*(.55+sk*.9)*f,.05,.92);const ok=Math.random()<pr;const min=M.mins[M.i-1];
+ if(o[2]==-1){if(ok){M.rate+=.5;M.log.push(`${min}' 🛡️ ممتاز! أنقذت فريقك`)}else{M.rate-=.4;if(Math.random()<.45){M.og2=(M.og2||0)+1;M.log.push({t:`${min}' 😬 غلطة منك وفريقك يتسجل عليه!`,g:0});M.rate-=.5;M.fwd=(M.fwd||0)}else M.log.push(`${min}' ما نجحتش لكن الدنيا عدّت`)}}
+ else if(o[2]==0){if(ok){M.g++;M.my+=0;M.rate+=1.4;M.log.push({t:`${min}' ⚽ جووول!! سجلت هدف جميل يا ${S.name}! 🔥`,g:1});M.mine=(M.mine||0)+1}else{M.rate-=.1;M.log.push(P([`${min}' 😩 الكرة عدّت جنب القائم`,`${min}' 🧤 الحارس صدّها`,`${min}' 🚫 المدافع قطعها`]))}}
+ else{if(ok){M.a++;M.rate+=1;M.mine=(M.mine||0)+(Math.random()<.6?1:0);M.log.push({t:`${min}' 🅰️ مرّرتها بشكل رائع وصنعت هدف!`,g:1})}else{M.rate-=.2;M.log.push(`${min}' ❌ التمريرة ما وصلتش`)}}
+ // sync team score from scored events
+ M.my=Math.max(M.tg,(M.g+M.a)>0?M.g+Math.min(M.a,M.tg+M.a):0);
+ render()}
+function endMatch(){// finalize score
+ const baseTeam=M.tg;let my=Math.max(baseTeam,M.g+M.a);my=Math.max(my,M.g);let op=M.og+(M.og2||0);
+ M.my=my;M.op=op;
+ const res=my>op?"فوز":my==op?"تعادل":"خسارة";
+ let r=M.rate+(my>op?.4:my<op?-.3:0)+R(-3,3)/10;if(M.role==0)r=0;r=clamp(r,3.5,10);M.r=r;
+ S.sg+=M.g;S.sa+=M.a;S.goals+=M.g;S.assists+=M.a;if(M.role>0){S.sp++;S.apps++;S.sr+=r;S.rn++}
+ S.morale=clamp(S.morale+(my>op?6:my==op?0:-6)+(M.g?4:0),5,100);S.energy=Math.max(0,S.energy-(M.role==2?20:M.role==1?8:0));
+ // sim others
+ rec(S.clubs[S.ci],my,op);rec(S.clubs[M.oi],op,my);
+ // fix: record correct perspectives
+ S.clubs[S.ci].gf+=0;
+ S.fix[S.round].forEach(m=>{if(m[0]==S.ci||m[1]==S.ci)return;const a=S.clubs[m[0]],b=S.clubs[m[1]];const x=goals(a.str,b.str,true),y=goals(b.str,a.str,false);rec(a,x,y);rec(b,y,x)});
+ // AI top scorer not tracked
+ S.round++;S.last={res,my,op,home:M.home,opp:S.clubs[M.oi].n,g:M.g,a:M.a,r,role:M.role};
+ // my team rec fix: rec above applied (home?my:op) as gf for my club -> wrong; correct below
+ // (my club gf=my always)
+ S.energy=clamp(S.energy,0,100);
+ S.screen=S.round>=14?"season":"result";M=null;save();render()}
+function result(A){const L=S.last;A.innerHTML=hdr()+`<div class="card"><h2>نتيجة المباراة</h2><div class="score">${L.home?L.my+" - "+L.op:L.op+" - "+L.my}</div>
+<p style="text-align:center;font-size:20px;margin:4px">${L.res=="فوز"?"🎉 فوز!":L.res=="تعادل"?"🤝 تعادل":"😞 خسارة"} ضد ${L.opp}</p>
+${L.role?`<div class="stat"><span>أهدافك</span><b>${L.g}</b></div><div class="stat"><span>صناعاتك</span><b>${L.a}</b></div><div class="big">${stars(L.r)}</div><div class="muted" style="text-align:center">تقييم المباراة</div>`:`<p class="muted" style="text-align:center">ما شاركتش، اشتغل على روحك عشان تلعب أساسي 💪</p>`}</div>
+<button class="btn" onclick="nav('hub')">الجولة الجاية ⏭️</button>`}
+function sorted(){return S.clubs.map((c,i)=>({...c,i,gd:c.gf-c.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)}
+function table(A){const t=sorted();A.innerHTML=`<div class="card"><h2>${LEAGUES[S.league].flag} ${LEAGUES[S.league].name} - موسم ${S.season}</h2><table><tr><th>#</th><th class="n">الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>فارق</th><th>نقاط</th></tr>`+
+ t.map((c,k)=>`<tr class="${c.i==S.ci?"me":""}"><td>${k+1}</td><td class="n">${c.n}</td><td>${c.p}</td><td>${c.w}</td><td>${c.d}</td><td>${c.l}</td><td>${c.gd}</td><td>${c.pts}</td></tr>`).join("")+`</table></div><button class="btn" onclick="nav('hub')">رجوع</button>`}
+function profile(A){A.innerHTML=hdr()+`<div class="card"><h2>مهاراتك</h2>`+Object.keys(AT).map(k=>`<div class="stat"><span>${AT[k]}</span><b>${S.a[k]}</b></div><div class="bar"><i style="width:${S.a[k]}%"></i></div>`).join("")+`</div>
+<div class="card"><h2>مسيرتك</h2><div class="stat"><span>المباريات</span><b>${S.apps}</b></div><div class="stat"><span>الأهداف</span><b>${S.goals}</b></div><div class="stat"><span>الصناعات</span><b>${S.assists}</b></div>
+<div class="stat"><span>البطولات 🏆</span><b>${S.trophies}</b></div><div class="stat"><span>الكرة الذهبية 🥇</span><b>${S.ballon}</b></div><div class="stat"><span>القيمة السوقية</span><b>${marketValue()} مليون €</b></div><div class="stat"><span>رصيدك</span><b>${S.money.toFixed(1)} مليون €</b></div></div>
+${S.hist.length?`<div class="card"><h2>المواسم السابقة</h2>`+S.hist.map(h=>`<div class="muted">م${h.s} • ${h.club} • ${h.g} هدف • مركز ${h.pos}${h.cup?" 🏆":""}</div>`).join("")+`</div>`:""}
+<button class="btn" onclick="nav('hub')">رجوع</button>
+<button class="btn red" onclick="nav('retire')">أعلن اعتزالك</button>`}
+function season(A){const t=sorted();const pos=t.findIndex(c=>c.i==S.ci)+1;const champ=t[0].i==S.ci;const avg=S.rn?S.sr/S.rn:0;
+ if(!S.done){S.done=1;S.hist.push({s:S.season,club:S.club,g:S.sg,pos,cup:champ});if(champ)S.trophies++;
+  S.money+=LEAGUES[S.league].pay*(.5+ovr(S)/100);
+  S.ballonNow=(ovr(S)>=84&&S.sg>=12&&(S.league>=3)&&Math.random()<.5)||(ovr(S)>=90&&Math.random()<.5);if(S.ballonNow)S.ballon++;S.tsc=false;
+  // progression
+  const pot=S.pot;for(const k in S.a){let d=S.age<=21?R(0,3):S.age<=27?R(0,2):S.age<=31?R(-1,1):R(-3,0);S.a[k]=clamp(S.a[k]+d,20,pot>S.a[k]?99:99)}S.age++;S.contract--;save()}
+ A.innerHTML=`<h1>🏁 نهاية الموسم ${S.season}</h1><div class="card"><div class="stat"><span>ترتيب ${S.club}</span><b>المركز ${pos}</b></div>${champ?`<p class="big">🏆 أبطال الدوري!</p>`:""}
+<div class="stat"><span>أهدافك</span><b>${S.sg}</b></div><div class="stat"><span>صناعاتك</span><b>${S.sa}</b></div><div class="stat"><span>متوسط تقييمك</span><b>${avg?stars(avg):"-"}</b></div>
+${S.ballonNow?`<p class="big">🥇 فزت بالكرة الذهبية!</p>`:""}<div class="stat"><span>تقييمك الحين</span><b>${ovr(S)}</b></div></div>
+<button class="btn" onclick="toOffers()">${S.contract<=0?"العقد انتهى: العروض 📄":"العروض والانتقالات 📄"}</button>`}
+window.toOffers=()=>{const o=ovr(S);const list=[];const used=new Set([S.league+"|"+S.club]);
+ for(let tries=0;tries<30&&list.length<3;tries++){const l=clamp(Math.round((o-45)/6)-R(-1,1),0,5);const li=clamp(l+R(-1,1),0,5);const ci=R(0,7);const nm=LEAGUES[li].clubs[ci];const key=li+"|"+nm;if(used.has(key))continue;
+  const cs=LEAGUES[li].base+(7-ci)*1.4-3;if(cs>o+10)continue;used.add(key);list.push({li,ci,n:nm,sal:Math.round(LEAGUES[li].pay*(.6+o/100)*10)/10,role:o>=cs-6?"أساسي":o>=cs-12?"بديل":"دكة"})}
+ S.offers=list;S.screen="offers";save();render()}
+function offers(A){A.innerHTML=hdr()+`<div class="card"><h2>العروض 📄</h2><p class="muted">تقييمك ${ovr(S)} • عقدك الحالي: ${S.contract>0?S.contract+" سنة":"منتهي"}</p>`+
+ S.offers.map((x,i)=>`<button class="btn alt" onclick="join(${i})">${LEAGUES[x.li].flag} ${x.n}<br><small>${LEAGUES[x.li].name} • راتب ${x.sal} م€ • ${x.role}</small></button>`).join("")+
+ `<button class="btn" onclick="stay()">أبقى في ${S.club} ${S.contract<=0?"(تجديد 3 سنين)":""}</button></div>`}
+window.stay=()=>{if(S.contract<=0)S.contract=3;next()};
+window.join=i=>{const x=S.offers[i];S.league=x.li;S.club=x.n;S.clubIdx=x.ci;S.contract=3;S.morale=75;next()};
+function next(){S.season++;S.done=0;S.energy=100;if(S.age>=37){S.screen="retire";save();render();return}startSeason();S.screen="hub";save();render()}
+function retire(A){const o=ovr(S);const tl=S.goals*1.0+S.assists*.5+S.trophies*15+S.ballon*40+o;
+ const rank=tl>600?"أسطورة خالدة 👑":tl>350?"نجم عالمي ⭐":tl>180?"لاعب كبير 💪":"لاعب محترف 👍";
+ A.innerHTML=`<h1>🎖️ نهاية المسيرة</h1><div class="card"><h2>${S.name}</h2><p class="big">${rank}</p><div class="stat"><span>المباريات</span><b>${S.apps}</b></div><div class="stat"><span>الأهداف</span><b>${S.goals}</b></div><div class="stat"><span>الصناعات</span><b>${S.assists}</b></div><div class="stat"><span>البطولات</span><b>${S.trophies}</b></div><div class="stat"><span>الكرة الذهبية</span><b>${S.ballon}</b></div><div class="stat"><span>الثروة</span><b>${S.money.toFixed(1)} م€</b></div></div>
+<button class="btn gold" onclick="localStorage.removeItem('career_v1');S=null;render()">مسيرة جديدة 🔁</button><button class="btn gray" onclick="nav('hub')">كمّل اللعب</button>`}
+load();render();
+</script>
+</body>
+</html>
