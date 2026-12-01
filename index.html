@@ -115,7 +115,7 @@ function scenario(){const p=S.pos;const L={ST:[["📍 وصلتك كرة جوّا
  return P(L[p])}
 function match(A){if(!M)return startMatch();const T=LEAGUES[S.league];const hn=M.home?S.club:S.clubs[M.oi].n,an=M.home?S.clubs[M.oi].n:S.club;
  let body="";
- if(M.pend){const sc=M.pend;body=`<div class="card"><h2>الدقيقة ${M.mins[M.i-1]}'</h2><p style="font-size:18px">${sc[0]}</p>`+sc[1].map((o,i)=>`<button class="btn" onclick="act(${i})">${o[0]}</button>`).join("")+`</div>`}
+ if(M.pend){const sc=M.pend;body=`<div class="card"><h2>الدقيقة ${M.mins[M.i]}'</h2><p style="font-size:18px">${sc[0]}</p>`+sc[1].map((o,i)=>`<button class="btn" onclick="act(${i})">${o[0]}</button>`).join("")+`</div>`}
  else if(M.i<M.n){M.pend=scenario();return match(A)}
  else{body=`<button class="btn gold" onclick="endMatch()">صافرة النهاية 🏁</button>`}
  A.innerHTML=hdr()+`<div class="card"><div class="muted" style="text-align:center">${T.name}</div><div class="score">${M.home?M.my:M.op} - ${M.home?M.op:M.my}</div><div class="stat" style="justify-content:center;gap:20px"><b>${hn}</b><span>ضد</span><b>${an}</b></div></div>`+body+`<div class="card log">${M.log.slice(-5).reverse().map(x=>`<p class="${x.g?"g":""}">${x.t||x}</p>`).join("")}</div>`}
